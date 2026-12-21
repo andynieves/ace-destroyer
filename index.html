@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ACE Destroyer</title>
+<meta name="theme-color" content="#1D364B">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="ACE Destroyer">
+<style>
+  :root{
+    --navy-dark:#1D364B; --navy-bg:#2A5073; --navy-card:#354C61;
+    --gold:#E7B44A; --muted:#92A3B5; --success:#77DA89; --error:#E05252;
+    --text:#FFFFFF;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{height:100%; margin:0; overscroll-behavior:none;}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+    background:var(--navy-bg); color:var(--text); overflow:hidden; touch-action:manipulation;
+  }
+  #app{
+    position:fixed; inset:0; height:100dvh; display:flex; flex-direction:column;
+    padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  }
+  .screen{flex:1; display:none; flex-direction:column; min-height:0;}
+  .screen.active{display:flex;}
+  .scroll{flex:1; overflow-y:auto; -webkit-overflow-scrolling:touch; padding:16px; min-height:0;}
+  .wrap{max-width:640px; margin:0 auto; width:100%;}
+
+  header.bar{
+    background:var(--navy-dark); padding:12px 16px; display:flex; align-items:center; gap:10px;
+    flex-shrink:0; box-shadow:0 2px 8px rgba(0,0,0,.25);
+  }
+  header.bar h1{font-size:17px; margin:0; font-weight:700; flex:1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .pill{background:var(--navy-card); border:1px solid rgba(231,180,74,.5); color:var(--gold);
+    padding:6px 12px; border-radius:999px; font-weight:700; font-size:14px; white-space:nowrap;}
+  .pill.timer{font-variant-numeric:tabular-nums;}
+  .pill.timer.low{color:var(--error); border-color:var(--error);}
+  .icon-btn{background:none; border:none; color:var(--muted); font-size:22px; width:40px; height:40px;
+    border-radius:10px; cursor:pointer; flex-shrink:0;}
+  .icon-btn:active{background:rgba(255,255,255,.08);}
+
+  .progress{height:6px; background:var(--navy-dark); flex-shrink:0;}
+  .progress > div{height:100%; background:var(--gold); width:0; transition:width .3s;}
+
+  .hero{text-align:center; padding:8px 0 4px;}
+  .hero .logo{font-size:44px;}
+  .hero h2{margin:4px 0 2px; font-size:24px; color:var(--gold); letter-spacing:.5px;}
+  .hero p{margin:0; color:var(--muted); font-size:14px;}
+  .stats{display:flex; gap:8px; margin:16px 0;}
+  .stat{flex:1; background:var(--navy-card); border-radius:12px; padding:10px; text-align:center;}
+  .stat b{display:block; font-size:20px; color:var(--gold);}
+  .stat span{font-size:12px; color:var(--muted);}
+
+  .exam-card{background:linear-gradient(135deg,var(--navy-dark),var(--navy-card)); border:2px solid var(--gold);
+    border-radius:16px; padding:16px; margin-bottom:20px; cursor:pointer;}
+  .exam-card h3{margin:0 0 4px; color:var(--gold); font-size:18px;}
+  .exam-card p{margin:0; color:var(--text); font-size:14px; line-height:1.4;}
+  .exam-card .meta{color:var(--muted); font-size:13px; margin-top:8px;}
+
+  .chapter{margin-bottom:22px;}
+  .chapter h4{margin:0 0 8px; font-size:13px; text-transform:uppercase; letter-spacing:.8px; color:var(--muted); font-weight:700;}
+  .grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:10px;}
+  .card{background:var(--navy-card); border-radius:14px; padding:12px; min-height:84px; cursor:pointer;
+    border:2px solid transparent; position:relative; display:flex; flex-direction:column; gap:4px; transition:transform .1s;}
+  .card:active{transform:scale(.97);}
+  .card .lvl{font-size:12px; color:var(--gold); font-weight:700; text-transform:uppercase; letter-spacing:.5px;}
+  .card .ttl{font-size:14px; font-weight:600; line-height:1.25;}
+  .card .sub{font-size:12px; color:var(--muted); margin-top:auto;}
+  .card .badge{position:absolute; top:10px; right:10px; font-size:16px;}
+  .card.passed{border-color:var(--success);}
+  .card.passed .badge{color:var(--success);}
+  .card.locked{opacity:.45; cursor:default;}
+  .card.master{background:linear-gradient(135deg,#3d4a3a,var(--navy-card)); border-color:rgba(231,180,74,.5);}
+  .card.master.passed{border-color:var(--gold);}
+  .card.master .lvl{color:var(--gold);}
+
+  .qcard{background:var(--navy-card); border-radius:16px; padding:18px; margin-bottom:14px;}
+  .qmeta{display:flex; justify-content:space-between; align-items:center; font-size:12px; color:var(--muted); margin-bottom:8px; gap:8px;}
+  .tag{background:rgba(231,180,74,.15); color:var(--gold); padding:3px 8px; border-radius:6px; font-weight:700; font-size:11px; text-transform:uppercase; letter-spacing:.4px;}
+  .qtext{font-size:17px; line-height:1.45; font-weight:600; margin:0;}
+  .opts{display:flex; flex-direction:column; gap:10px;}
+  .opt{display:flex; align-items:center; gap:12px; background:var(--navy-dark); border:2px solid transparent; color:var(--text);
+    border-radius:12px; padding:12px 14px; min-height:52px; font-size:15px; text-align:left; cursor:pointer; line-height:1.35; width:100%; font-family:inherit;}
+  .opt .let{flex-shrink:0; width:30px; height:30px; border-radius:8px; background:var(--navy-card); display:flex; align-items:center; justify-content:center; font-weight:700; color:var(--gold);}
+  .opt.multi .let{border-radius:50%;}
+  .opt.sel{border-color:var(--gold);}
+  .opt.sel .let{background:var(--gold); color:var(--navy-dark);}
+  .opt.right{border-color:var(--success); font-weight:700;}
+  .opt.right .let{background:var(--success); color:var(--navy-dark);}
+  .opt.wrong{border-color:var(--error);}
+  .opt.wrong .let{background:var(--error); color:#fff;}
+  .opt.missed{border-color:var(--success); border-style:dashed; font-weight:700;}
+  .opt:disabled{cursor:default;}
+
+  .feedback{border-radius:14px; padding:14px 16px; margin-top:14px; font-size:14px; line-height:1.45;}
+  .feedback.ok{background:rgba(119,218,137,.14); border:1px solid var(--success);}
+  .feedback.no{background:rgba(224,82,82,.14); border:1px solid var(--error);}
+  .feedback strong{display:block; font-size:16px; margin-bottom:4px;}
+  .feedback.ok strong{color:var(--success);}
+  .feedback.no strong{color:var(--error);}
+
+  .footer{padding:12px 16px calc(12px + env(safe-area-inset-bottom)); background:var(--navy-dark); flex-shrink:0; display:flex; gap:10px;}
+  .btn{flex:1; background:var(--gold); color:var(--navy-dark); border:none; border-radius:12px; padding:14px; min-height:50px;
+    font-size:16px; font-weight:700; cursor:pointer; font-family:inherit;}
+  .btn:disabled{opacity:.4; cursor:default;}
+  .btn.ghost{background:transparent; color:var(--text); border:2px solid var(--muted);}
+  .btn.small{flex:0 0 auto; padding:10px 14px; min-height:44px; font-size:14px;}
+  .btn.flag.on{background:var(--gold); color:var(--navy-dark); border-color:var(--gold);}
+
+  .results{text-align:center; padding-top:8px;}
+  .results .big{font-size:64px; font-weight:800; margin:8px 0 0;}
+  .results .big.pass{color:var(--success);} .results .big.fail{color:var(--gold);}
+  .results h2{margin:6px 0; font-size:22px;}
+  .results p.msg{color:var(--muted); font-size:15px; line-height:1.5; margin:6px 0 16px;}
+  .token{margin:16px auto; background:radial-gradient(circle at 50% 40%,rgba(231,180,74,.35),var(--navy-card) 70%);
+    border:2px solid var(--gold); border-radius:18px; padding:18px; max-width:320px; box-shadow:0 0 30px rgba(231,180,74,.35); animation:pop .6s ease-out;}
+  .token .coin{font-size:54px; display:inline-block; animation:spin 1.2s ease-out;}
+  .token b{display:block; color:var(--gold); font-size:18px; margin-top:6px;}
+  .token span{color:var(--muted); font-size:13px;}
+  @keyframes pop{0%{transform:scale(.4); opacity:0} 70%{transform:scale(1.08)} 100%{transform:scale(1); opacity:1}}
+  @keyframes spin{from{transform:rotateY(0) scale(.5)} to{transform:rotateY(720deg) scale(1)}}
+  .confetti{position:fixed; top:-30px; font-size:22px; pointer-events:none; animation:fall linear forwards; z-index:50;}
+  @keyframes fall{to{transform:translateY(110vh) rotate(540deg); opacity:.6}}
+
+  .review h3{text-align:left; font-size:15px; color:var(--muted); text-transform:uppercase; letter-spacing:.6px; margin:22px 0 10px;}
+  .rv{background:var(--navy-card); border-radius:12px; padding:12px 14px; margin-bottom:10px; text-align:left; font-size:14px; line-height:1.45;}
+  .rv .rq{font-weight:600; margin-bottom:6px;}
+  .rv .ra{color:var(--success); font-weight:700;}
+  .rv .ry{color:var(--error);}
+  .rv .rw{color:var(--muted); margin-top:6px; font-size:13px;}
+
+  .cert{background:#FBF7EC; color:var(--navy-dark); border:6px double var(--gold); border-radius:10px; padding:22px 18px; margin:16px auto; max-width:420px; animation:pop .7s ease-out;}
+  .cert .seal{font-size:40px;}
+  .cert h3{margin:4px 0; font-family:Georgia,serif; font-size:22px; color:var(--navy-dark);}
+  .cert .line{font-family:Georgia,serif; font-style:italic; color:#5a6b7b; font-size:14px;}
+  .cert .score{font-size:28px; font-weight:800; color:var(--navy-bg); margin:8px 0;}
+  .cert .date{font-size:13px; color:#5a6b7b;}
+
+  .modal-overlay{position:fixed; inset:0; background:rgba(10,20,30,.7); display:none; align-items:center; justify-content:center; z-index:100; padding:20px;}
+  .modal-overlay.open{display:flex;}
+  .modal-box{background:var(--navy-card); border-radius:16px; padding:22px; max-width:380px; width:100%; max-height:85dvh; overflow-y:auto;}
+  .modal-box h3{margin:0 0 8px; color:var(--gold);}
+  .modal-box p{color:var(--text); line-height:1.5; font-size:15px; margin:0 0 18px;}
+  .modal-actions{display:flex; gap:10px;}
+  .navgrid{display:grid; grid-template-columns:repeat(auto-fill,minmax(44px,1fr)); gap:8px; margin-bottom:16px;}
+  .navgrid button{height:44px; border-radius:10px; border:2px solid transparent; background:var(--navy-dark); color:var(--muted); font-weight:700; font-family:inherit; position:relative; cursor:pointer;}
+  .navgrid button.ans{background:var(--navy-bg); color:var(--text);}
+  .navgrid button.cur{border-color:var(--gold);}
+  .navgrid button.flg::after{content:"⚑"; position:absolute; top:-4px; right:1px; color:var(--gold); font-size:13px;}
+  .legend{font-size:12px; color:var(--muted); margin-bottom:12px;}
+  .note{font-size:12px; color:var(--muted); text-align:center; margin:18px 0 4px; line-height:1.5;}
+  .linkbtn{background:none; border:none; color:var(--muted); text-decoration:underline; font-size:12px; cursor:pointer; font-family:inherit;}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- DASHBOARD -->
+  <section class="screen active" id="s-dash">
+    <header class="bar">
+      <h1>ACE Destroyer</h1>
+      <span class="pill" id="dash-tokens">🪙 0</span>
+    </header>
+    <div class="scroll"><div class="wrap" id="dash-body"></div></div>
+  </section>
+
+  <!-- QUIZ (core + master) -->
+  <section class="screen" id="s-quiz">
+    <header class="bar">
+      <button class="icon-btn" id="quiz-exit" aria-label="Exit">✕</button>
+      <h1 id="quiz-title">Level</h1>
+      <span class="pill" id="quiz-score">0 / 0</span>
+    </header>
+    <div class="progress"><div id="quiz-prog"></div></div>
+    <div class="scroll"><div class="wrap" id="quiz-body"></div></div>
+    <div class="footer"><button class="btn" id="quiz-action" disabled>Check Answer</button></div>
+  </section>
+
+  <!-- EXAM SIM -->
+  <section class="screen" id="s-exam">
+    <header class="bar">
+      <button class="icon-btn" id="exam-exit" aria-label="Exit">✕</button>
+      <h1>Final Exam Sim</h1>
+      <span class="pill timer" id="exam-timer">0:00:00</span>
+    </header>
+    <div class="progress"><div id="exam-prog"></div></div>
+    <div class="scroll"><div class="wrap" id="exam-body"></div></div>
+    <div class="footer">
+      <button class="btn ghost small" id="exam-prev">‹ Prev</button>
+      <button class="btn ghost small flag" id="exam-flag">⚑ Flag</button>
+      <button class="btn ghost small" id="exam-grid">☰</button>
+      <button class="btn" id="exam-next">Next ›</button>
+    </div>
+  </section>
+
+  <!-- RESULTS -->
+  <section class="screen" id="s-results">
+    <header class="bar"><h1 id="res-title">Results</h1></header>
+    <div class="scroll"><div class="wrap results" id="res-body"></div></div>
+    <div class="footer" id="res-footer"></div>
+  </section>
+</div>
+
+<div class="modal-overlay" id="modal"><div class="modal-box" id="modal-box"></div></div>
+
+<script src="questions.js"></script>
+<script>
+(() => {
+  const PASS = 0.85;              // pass mark for levels, master levels and the exam sim
+  const MIN_PER_Q = 1.2;          // real exam pace: 180 min / 150 questions
+  const STORE = "aceDestroyer.v1";
+  const LETTERS = "ABCDEFGH";
+
+  // ---------- data ----------
+  const levels = [...QUIZZES].sort((a,b) => a.order - b.order).map((z,i) => ({...z, num:i+1}));
+  const chapters = [...new Set(levels.map(l => l.chapter))].sort((a,b)=>a-b);
+  const allQs = [];
+  levels.forEach(l => l.questions.forEach((q,i) => allQs.push({...q, uid:l.id+"#"+i, chapter:l.chapter})));
+  levels.forEach(l => l.questions.forEach((q,i) => { q.uid = l.id+"#"+i; q.chapter = l.chapter; }));
+
+  // ---------- storage ----------
+  const blank = () => ({best:{}, passed:{}, unlocked:{}, firstTry:{}, attempts:{}, tokens:0, exam:{attempts:0, best:null, passes:0, lastPass:null}, examInProgress:null});
+  let S;
+  try { S = Object.assign(blank(), JSON.parse(localStorage.getItem(STORE) || "{}")); } catch(e){ S = blank(); }
+  const save = () => { try { localStorage.setItem(STORE, JSON.stringify(S)); } catch(e){} };
+
+  // ---------- helpers ----------
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+  const shuffle = a => { a = [...a]; for (let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; };
+  const pct = (c,t) => t ? Math.round(c/t*100) : 0;
+  const show = id => { document.querySelectorAll(".confetti").forEach(c => c.remove()); document.querySelectorAll(".screen").forEach(s => s.classList.remove("active")); $(id).classList.add("active"); const sc=$(id).querySelector(".scroll"); if(sc) sc.scrollTop=0; };
+  const sameSet = (a,b) => a.length===b.length && a.every(x => b.includes(x));
+  const examMinutes = () => Math.max(10, Math.round(allQs.length * MIN_PER_Q));
+  const fmtTime = s => { s=Math.max(0,Math.floor(s)); const h=Math.floor(s/3600), m=Math.floor(s%3600/60), x=s%60; return h+":"+String(m).padStart(2,"0")+":"+String(x).padStart(2,"0"); };
+  const fmtDur = m => m>=60 ? `${Math.floor(m/60)} hr${m%60?" "+(m%60)+" min":""}` : `${m} min`;
+
+  // present a question: shuffle option order, remember mapping back to original indexes
+  const present = q => {
+    const order = shuffle(q.options.map((_,i)=>i));
+    return { q, order, opts: order.map(i => q.options[i]), correct: order.map((o,i)=>q.correct.includes(o)?i:-1).filter(i=>i>=0), multi: q.correct.length>1 };
+  };
+
+  const isUnlocked = l => l.num===1 || S.unlocked[l.id] || S.passed[levels[l.num-2].id];
+  const chapLevels = c => levels.filter(l => l.chapter===c);
+  const masterId = c => "M"+c;
+  const masterUnlocked = c => S.unlocked[masterId(c)] || chapLevels(c).every(l => S.passed[l.id]);
+
+  function modal(html){ $("modal-box").innerHTML = html; $("modal").classList.add("open"); }
+  function closeModal(){ $("modal").classList.remove("open"); }
+  $("modal").addEventListener("click", e => { if (e.target.id==="modal") closeModal(); });
+
+  // ---------- dashboard ----------
+  function renderDash(){
+    $("dash-tokens").textContent = "🪙 " + S.tokens;
+    const passedCount = levels.filter(l => S.passed[l.id]).length;
+    const mPassed = chapters.filter(c => S.passed[masterId(c)]).length;
+    const ex = S.exam;
+    let h = `
+      <div class="hero"><div class="logo">🪲</div><h2>ACE DESTROYER</h2><p>Associate Certified Entomologist exam prep</p></div>
+      <div class="stats">
+        <div class="stat"><b>${passedCount}/${levels.length}</b><span>Levels passed</span></div>
+        <div class="stat"><b>${mPassed}/${chapters.length}</b><span>Master badges</span></div>
+        <div class="stat"><b>${ex.best==null?"–":ex.best+"%"}</b><span>Best exam</span></div>
+      </div>
+      <div class="exam-card" id="go-exam">
+        <h3>🎓 Final Exam Sim</h3>
+        <p>Every question in the bank, shuffled. No feedback until you submit, the same as exam day.</p>
+        <div class="meta">${allQs.length} questions · ${fmtDur(examMinutes())} · ${Math.round(PASS*100)}% to pass${ex.attempts?` · ${ex.attempts} attempt${ex.attempts>1?"s":""}`:""}${S.examInProgress?" · <b style='color:var(--gold)'>In progress: tap to resume</b>":""}</div>
+      </div>`;
+    chapters.forEach(c => {
+      h += `<div class="chapter"><h4>Chapter ${c} · ${esc(CHAPTERS[c]||"")}</h4><div class="grid">`;
+      chapLevels(c).forEach(l => {
+        const un = isUnlocked(l), ps = S.passed[l.id], b = S.best[l.id];
+        h += `<div class="card ${ps?"passed":""} ${un?"":"locked"}" data-level="${l.id}">
+          <span class="badge">${ps?(S.firstTry[l.id]?"🏆":"✔"):(un?"":"🔒")}</span>
+          <span class="lvl">Level ${l.num}</span><span class="ttl">${esc(l.title)}</span>
+          <span class="sub">${l.questions.length} Q${b!=null?` · Best ${b}%`:""}</span></div>`;
+      });
+      const mu = masterUnlocked(c), mp = S.passed[masterId(c)], mb = S.best[masterId(c)], n = chapLevels(c).reduce((s,l)=>s+l.questions.length,0);
+      h += `<div class="card master ${mp?"passed":""} ${mu?"":"locked"}" data-master="${c}">
+          <span class="badge">${mp?"🏅":(mu?"":"🔒")}</span>
+          <span class="lvl">Master · Ch ${c}</span><span class="ttl">Chapter ${c} Mastery</span>
+          <span class="sub">${n} Q${mb!=null?` · Best ${mb}%`:""}</span></div>`;
+      h += `</div></div>`;
+    });
+    h += `<p class="note">Progress is saved on this device.<br><button class="linkbtn" id="reset">Reset all progress</button></p>`;
+    $("dash-body").innerHTML = h;
+
+    $("go-exam").onclick = startExam;
+    document.querySelectorAll("[data-level]").forEach(el => el.onclick = () => {
+      const l = levels.find(x => x.id===el.dataset.level);
+      if (isUnlocked(l)) startLevel(l);
+      else modal(`<h3>Locked 🔒</h3><p>Finish Level ${l.num-1} first to unlock this one.</p><div class="modal-actions"><button class="btn" id="m-ok">Got it</button></div>`), $("m-ok").onclick = closeModal;
+    });
+    document.querySelectorAll("[data-master]").forEach(el => el.onclick = () => {
+      const c = +el.dataset.master;
+      if (masterUnlocked(c)) startMaster(c);
+      else { const left = chapLevels(c).filter(l=>!S.passed[l.id]).map(l=>"Level "+l.num);
+        modal(`<h3>Master Level locked 🔒</h3><p>Pass every Chapter ${c} level to unlock it. Still to go: ${left.join(", ")}.</p><div class="modal-actions"><button class="btn" id="m-ok">Got it</button></div>`); $("m-ok").onclick = closeModal; }
+    });
+    $("reset").onclick = () => {
+      modal(`<h3>Reset everything?</h3><p>This clears all scores, unlocks, tokens and exam history on this device.</p><div class="modal-actions"><button class="btn ghost" id="m-no">Cancel</button><button class="btn" id="m-yes" style="background:var(--error);color:#fff">Reset</button></div>`);
+      $("m-no").onclick = closeModal; $("m-yes").onclick = () => { S = blank(); save(); closeModal(); renderDash(); };
+    };
+  }
+
+  // ---------- core / master quiz ----------
+  let Q = null; // {kind, id, title, items, i, score, answered, sel, missed:[]}
+
+  function startLevel(l){ beginQuiz({kind:"core", id:l.id, level:l, title:`Level ${l.num} · ${l.title}`, items:l.questions.map(present)}); }
+  function startMaster(c){
+    const qs = chapLevels(c).flatMap(l => l.questions);
+    beginQuiz({kind:"master", id:masterId(c), chapter:c, title:`Chapter ${c} Mastery`, items:shuffle(qs).map(present)});
+  }
+  function beginQuiz(o){ Q = Object.assign(o, {i:0, score:0, answered:false, sel:[], missed:[]}); show("s-quiz"); renderQ(); }
+
+  function renderQ(){
+    const it = Q.items[Q.i];
+    $("quiz-title").textContent = Q.title;
+    $("quiz-score").textContent = `${Q.score} / ${Q.items.length}`;
+    $("quiz-prog").style.width = (Q.i / Q.items.length * 100) + "%";
+    let h = `<div class="qcard"><div class="qmeta"><span>Question ${Q.i+1} of ${Q.items.length}</span>${it.multi?'<span class="tag">Select all that apply</span>':""}</div><p class="qtext">${esc(it.q.q)}</p></div><div class="opts">`;
+    it.opts.forEach((o,k) => {
+      let cls = "opt" + (it.multi?" multi":"");
+      if (Q.answered){
+        const isC = it.correct.includes(k), isS = Q.sel.includes(k);
+        if (isC && isS) cls += " right"; else if (isC) cls += " missed"; else if (isS) cls += " wrong";
+      } else if (Q.sel.includes(k)) cls += " sel";
+      h += `<button class="${cls}" data-k="${k}" ${Q.answered?"disabled":""}><span class="let">${LETTERS[k]}</span><span>${esc(o)}</span></button>`;
+    });
+    h += `</div>`;
+    if (Q.answered){
+      const ok = sameSet(Q.sel, it.correct);
+      const ans = it.correct.map(k=>LETTERS[k]).join(", ");
+      h += `<div class="feedback ${ok?"ok":"no"}"><strong>${ok?"Correct! 🎯":"Not quite"}</strong>${ok?"":`Correct answer${it.correct.length>1?"s":""}: <b>${ans}</b>. `}${esc(it.q.why||"")}</div>`;
+    }
+    $("quiz-body").innerHTML = h;
+    document.querySelectorAll("#quiz-body .opt").forEach(b => b.onclick = () => {
+      const k = +b.dataset.k;
+      if (it.multi) Q.sel = Q.sel.includes(k) ? Q.sel.filter(x=>x!==k) : [...Q.sel, k];
+      else Q.sel = [k];
+      renderQ();
+    });
+    const act = $("quiz-action");
+    act.textContent = Q.answered ? (Q.i===Q.items.length-1 ? "See Results" : "Next Question") : "Check Answer";
+    act.disabled = !Q.answered && Q.sel.length===0;
+  }
+
+  $("quiz-action").onclick = () => {
+    const it = Q.items[Q.i];
+    if (!Q.answered){
+      Q.answered = true;
+      if (sameSet(Q.sel, it.correct)) Q.score++; else Q.missed.push(it);
+      renderQ();
+      const fb = document.querySelector("#quiz-body .feedback"); if (fb) fb.scrollIntoView({behavior:"smooth", block:"nearest"});
+    } else if (Q.i < Q.items.length-1){ Q.i++; Q.answered=false; Q.sel=[]; renderQ(); }
+    else finishQuiz();
+  };
+
+  $("quiz-exit").onclick = () => {
+    modal(`<h3>Leave quiz?</h3><p>Your progress on this attempt won't be saved, but anything you've already unlocked stays unlocked.</p><div class="modal-actions"><button class="btn" id="m-leave">Leave</button><button class="btn ghost" id="m-stay">Keep Going</button></div>`);
+    $("m-leave").onclick = () => { closeModal(); Q=null; renderDash(); show("s-dash"); };
+    $("m-stay").onclick = closeModal;
+  };
+
+  function finishQuiz(){
+    const total = Q.items.length, p = pct(Q.score,total), pass = Q.score/total >= PASS;
+    const id = Q.id, first = !S.attempts[id];
+    S.attempts[id] = (S.attempts[id]||0)+1;
+    S.best[id] = Math.max(S.best[id]??0, p);
+    let token = false, unlockedMsg = "";
+    if (pass){
+      if (!S.passed[id] && first) S.firstTry[id] = true;
+      S.passed[id] = true; S.tokens++; token = true;
+      if (Q.kind==="core"){
+        const nxt = levels[Q.level.num];
+        if (nxt && !S.unlocked[nxt.id]){ S.unlocked[nxt.id]=true; unlockedMsg = `Level ${nxt.num} unlocked!`; }
+        const c = Q.level.chapter;
+        if (chapLevels(c).every(l=>S.passed[l.id]) && !S.unlocked[masterId(c)]){ S.unlocked[masterId(c)]=true; unlockedMsg += (unlockedMsg?" ":"")+`Chapter ${c} Master Level unlocked!`; }
+      }
+    }
+    save();
+
+    let title, msg;
+    if (pass){
+      title = Q.kind==="master" ? "Chapter mastered! 🏅" : (S.firstTry[id] && first ? "First-try pass! 🏆" : "Level passed! 🎉");
+      msg = unlockedMsg || (Q.kind==="master" ? `Chapter ${Q.chapter} badge earned. That's real command of this material.` : "Nice work. Keep that momentum rolling.");
+    } else if (p >= 65){
+      const topics = Q.missed.slice(0,2).map(m => `“${m.q.q.length>70?m.q.q.slice(0,67)+"…":m.q.q}”`).join(" and ");
+      title = "So close! 💪"; msg = `You need ${Math.round(PASS*100)}% and you're right there. Review ${topics}, then take another run at it.`;
+    } else { title = "Let's take another pass at this one"; msg = "Every miss is a question you'll get right on exam day. Read through the review below and go again."; }
+
+    let h = `<div class="big ${pass?"pass":"fail"}">${p}%</div><h2>${title}</h2><p class="msg">${Q.score} of ${total} correct. ${esc(msg)}</p>`;
+    if (token) h += `<div class="token"><span class="coin">🪙</span><b>+1 Token${Q.kind==="master"?" + Master Badge":""}</b><span>You now have ${S.tokens} token${S.tokens===1?"":"s"}</span></div>`;
+    h += reviewHtml(Q.missed.map(it => ({it, sel:null})), "Review your misses");
+    $("res-title").textContent = Q.title;
+    $("res-body").innerHTML = h;
+
+    const nxt = Q.kind==="core" ? levels[Q.level.num] : null;
+    const masterReady = Q.kind==="core" && pass && chapLevels(Q.level.chapter).every(l=>S.passed[l.id]) && !S.passed[masterId(Q.level.chapter)];
+    let f = `<button class="btn ghost" id="r-dash">Dashboard</button>`;
+    if (!pass || (!masterReady && !nxt)) f += `<button class="btn ${pass?"ghost":""}" id="r-retry">Retake</button>`;
+    if (pass && masterReady) f += `<button class="btn ${nxt?"ghost":""}" id="r-master">Master</button>`;
+    if (pass && nxt) f += `<button class="btn" id="r-next">Level ${nxt.num} ›</button>`;
+    $("res-footer").innerHTML = f;
+    const kind = Q.kind, lvl = Q.level, ch = Q.chapter;
+    $("r-dash").onclick = () => { renderDash(); show("s-dash"); };
+    if ($("r-retry")) $("r-retry").onclick = () => kind==="core" ? startLevel(lvl) : startMaster(ch);
+    if ($("r-next")) $("r-next").onclick = () => startLevel(nxt);
+    if ($("r-master")) $("r-master").onclick = () => startMaster(lvl.chapter);
+    show("s-results");
+    if (pass) confetti();
+  }
+
+  function reviewHtml(list, heading){
+    if (!list.length) return "";
+    let h = `<div class="review"><h3>${heading}</h3>`;
+    list.forEach(({it, sel}) => {
+      const right = it.correct.map(k => esc(it.opts[k])).join("<br>");
+      h += `<div class="rv"><div class="rq">${esc(it.q.q)}</div>`;
+      if (sel) h += `<div class="ry">Your answer: ${sel.length? sel.map(k=>esc(it.opts[k])).join("; ") : "(skipped)"}</div>`;
+      h += `<div class="ra">${right}</div><div class="rw">${esc(it.q.why||"")}</div></div>`;
+    });
+    return h + `</div>`;
+  }
+
+  function confetti(){
+    const bits = ["🎉","✨","🪙","⭐","🎊"];
+    for (let i=0;i<26;i++){
+      const d = document.createElement("div"); d.className="confetti"; d.textContent = bits[i%bits.length];
+      d.style.left = Math.random()*100+"vw"; d.style.animationDuration = (1.8+Math.random()*1.6)+"s"; d.style.animationDelay = Math.random()*.5+"s";
+      document.body.appendChild(d); setTimeout(()=>d.remove(), 4200);
+    }
+  }
+
+  // ---------- exam sim ----------
+  let E = null, tick = null;
+
+  function startExam(){
+    if (S.examInProgress){
+      modal(`<h3>Resume your exam?</h3><p>You have an exam in progress. The clock kept running while you were away.</p><div class="modal-actions"><button class="btn ghost" id="m-new">Start over</button><button class="btn" id="m-res">Resume</button></div>`);
+      $("m-res").onclick = () => { closeModal(); resumeExam(S.examInProgress); };
+      $("m-new").onclick = () => { closeModal(); S.examInProgress=null; save(); startExam(); };
+      return;
+    }
+    modal(`<h3>🎓 Final Exam Sim</h3><p>${allQs.length} questions from every chapter · ${fmtDur(examMinutes())} · ${Math.round(PASS*100)}% to pass.<br><br>No feedback until you submit. Skip and flag questions to come back to them. The exam submits itself when time runs out.</p><div class="modal-actions"><button class="btn ghost" id="m-no">Not yet</button><button class="btn" id="m-go">Start</button></div>`);
+    $("m-no").onclick = closeModal;
+    $("m-go").onclick = () => {
+      closeModal();
+      const order = shuffle(allQs.map(q=>q.uid));
+      const state = {order, optOrder:{}, ans:{}, flags:{}, i:0, end: Date.now() + examMinutes()*60000};
+      order.forEach(u => { const q = allQs.find(x=>x.uid===u); state.optOrder[u] = shuffle(q.options.map((_,i)=>i)); });
+      S.examInProgress = state; save(); resumeExam(state);
+    };
+  }
+
+  function resumeExam(state){
+    E = state;
+    E.items = E.order.map(u => { const q = allQs.find(x=>x.uid===u); if(!q) return null; const order = E.optOrder[u];
+      return {q, uid:u, order, opts:order.map(i=>q.options[i]), correct:order.map((o,i)=>q.correct.includes(o)?i:-1).filter(i=>i>=0), multi:q.correct.length>1}; }).filter(Boolean);
+    show("s-exam"); renderExam();
+    clearInterval(tick); tick = setInterval(updateTimer, 1000); updateTimer();
+  }
+
+  function persistExam(){ const {items, ...rest} = E; S.examInProgress = rest; save(); }
+
+  function updateTimer(){
+    if (!E) return;
+    const left = (E.end - Date.now())/1000;
+    $("exam-timer").textContent = fmtTime(left);
+    $("exam-timer").classList.toggle("low", left < 600);
+    if (left <= 0){ clearInterval(tick); submitExam(true); }
+  }
+
+  function renderExam(){
+    const it = E.items[E.i], sel = E.ans[it.uid] || [];
+    const answered = Object.keys(E.ans).filter(u => E.ans[u].length).length;
+    $("exam-prog").style.width = (answered / E.items.length * 100) + "%";
+    let h = `<div class="qcard"><div class="qmeta"><span>Question ${E.i+1} of ${E.items.length}${E.flags[it.uid]?' · <b style="color:var(--gold)">⚑ Flagged</b>':""}</span>${it.multi?'<span class="tag">Select all that apply</span>':""}</div><p class="qtext">${esc(it.q.q)}</p></div><div class="opts">`;
+    it.opts.forEach((o,k) => { h += `<button class="opt${it.multi?" multi":""}${sel.includes(k)?" sel":""}" data-k="${k}"><span class="let">${LETTERS[k]}</span><span>${esc(o)}</span></button>`; });
+    h += `</div><p class="note">${answered} of ${E.items.length} answered</p>`;
+    $("exam-body").innerHTML = h;
+    document.querySelectorAll("#exam-body .opt").forEach(b => b.onclick = () => {
+      const k = +b.dataset.k; let s = E.ans[it.uid] || [];
+      s = it.multi ? (s.includes(k) ? s.filter(x=>x!==k) : [...s,k]) : [k];
+      E.ans[it.uid] = s; persistExam(); renderExam();
+    });
+    $("exam-prev").disabled = E.i===0;
+    $("exam-next").textContent = E.i===E.items.length-1 ? "Submit" : "Next ›";
+    $("exam-flag").classList.toggle("on", !!E.flags[it.uid]);
+  }
+
+  $("exam-prev").onclick = () => { if (E.i>0){ E.i--; persistExam(); renderExam(); $("exam-body").parentElement.scrollTop=0; } };
+  $("exam-next").onclick = () => { if (E.i < E.items.length-1){ E.i++; persistExam(); renderExam(); $("exam-body").parentElement.scrollTop=0; } else confirmSubmit(); };
+  $("exam-flag").onclick = () => { const u = E.items[E.i].uid; E.flags[u] = !E.flags[u]; persistExam(); renderExam(); };
+  $("exam-grid").onclick = () => {
+    let g = `<h3>Jump to question</h3><div class="legend">Lighter = answered · ⚑ = flagged · gold outline = current</div><div class="navgrid">`;
+    E.items.forEach((it,i) => { const a = (E.ans[it.uid]||[]).length; g += `<button data-j="${i}" class="${a?"ans":""} ${i===E.i?"cur":""} ${E.flags[it.uid]?"flg":""}">${i+1}</button>`; });
+    g += `</div><div class="modal-actions"><button class="btn ghost" id="m-close">Close</button><button class="btn" id="m-sub">Submit Exam</button></div>`;
+    modal(g);
+    document.querySelectorAll(".navgrid button").forEach(b => b.onclick = () => { E.i = +b.dataset.j; persistExam(); closeModal(); renderExam(); });
+    $("m-close").onclick = closeModal; $("m-sub").onclick = () => { closeModal(); confirmSubmit(); };
+  };
+  $("exam-exit").onclick = () => {
+    modal(`<h3>Pause exam?</h3><p>Your answers are saved, but the clock keeps running, just like the real thing. You can resume from the dashboard.</p><div class="modal-actions"><button class="btn" id="m-leave">Leave</button><button class="btn ghost" id="m-stay">Keep Going</button></div>`);
+    $("m-leave").onclick = () => { closeModal(); clearInterval(tick); E=null; renderDash(); show("s-dash"); };
+    $("m-stay").onclick = closeModal;
+  };
+
+  function confirmSubmit(){
+    const un = E.items.filter(it => !(E.ans[it.uid]||[]).length).length, fl = E.items.filter(it => E.flags[it.uid]).length;
+    modal(`<h3>Submit exam?</h3><p>${un?`<b>${un} unanswered</b> question${un>1?"s":""} will be marked wrong. `:"Every question is answered. "}${fl?`${fl} still flagged. `:""}You can't change answers after submitting.</p><div class="modal-actions"><button class="btn ghost" id="m-back">Go back</button><button class="btn" id="m-sub">Submit</button></div>`);
+    $("m-back").onclick = closeModal; $("m-sub").onclick = () => { closeModal(); submitExam(false); };
+  }
+
+  function submitExam(timedOut){
+    clearInterval(tick);
+    let correct = 0; const wrong = [];
+    E.items.forEach(it => { const s = E.ans[it.uid]||[]; if (sameSet(s, it.correct)) correct++; else wrong.push({it, sel:s}); });
+    const total = E.items.length, p = pct(correct,total), pass = correct/total >= PASS;
+    S.exam.attempts++; S.exam.best = Math.max(S.exam.best??0, p);
+    if (pass){ S.exam.passes++; S.exam.lastPass = new Date().toISOString(); S.tokens++; }
+    S.examInProgress = null; save();
+
+    const byCh = {};
+    E.items.forEach(it => { const c = it.q.chapter; byCh[c] = byCh[c]||{c:0,t:0}; byCh[c].t++; if (sameSet(E.ans[it.uid]||[], it.correct)) byCh[c].c++; });
+    const weak = Object.entries(byCh).filter(([c,v]) => v.c/v.t < PASS).sort((a,b)=>a[1].c/a[1].t - b[1].c/b[1].t).map(([c]) => `Chapter ${c}`);
+
+    let h = `<div class="big ${pass?"pass":"fail"}">${p}%</div>`;
+    if (timedOut) h += `<p class="msg">⏱ Time ran out, so your exam was submitted automatically.</p>`;
+    if (pass){
+      const d = new Date().toLocaleDateString("en-US",{year:"numeric",month:"long",day:"numeric"});
+      h += `<h2>You passed the Exam Sim! 🎓</h2><p class="msg">${correct} of ${total} correct.</p>
+        <div class="cert"><div class="seal">🏅</div><h3>On Our Way to the Real Thing</h3><div class="line">This certifies a passing score on the</div><div><b>ACE Final Exam Simulation</b></div><div class="score">${p}%</div><div class="date">${d}</div></div>
+        <div class="token"><span class="coin">🪙</span><b>+1 Certification Token</b><span>You now have ${S.tokens} tokens</span></div>`;
+    } else if (p >= 65){
+      h += `<h2>So close! 💪</h2><p class="msg">${correct} of ${total} correct. You need ${Math.round(PASS*100)}%. ${weak.length?`Spend your next session on ${weak.slice(0,2).join(" and ")}, then take another run.`:""}</p>`;
+    } else {
+      h += `<h2>Let's take another pass at this</h2><p class="msg">${correct} of ${total} correct. Now you know exactly where to focus${weak.length?`: start with ${weak.slice(0,2).join(" and ")}`:""}. Work those chapter levels and come back.</p>`;
+    }
+    h += `<div class="review"><h3>Score by chapter</h3>` + Object.entries(byCh).sort((a,b)=>a[0]-b[0]).map(([c,v]) => `<div class="rv" style="display:flex;justify-content:space-between"><span>Chapter ${c} · ${esc(CHAPTERS[c]||"")}</span><b style="color:${v.c/v.t>=PASS?"var(--success)":"var(--gold)"}">${v.c}/${v.t}</b></div>`).join("") + `</div>`;
+    h += reviewHtml(wrong, "Review your misses");
+    $("res-title").textContent = "Final Exam Sim";
+    $("res-body").innerHTML = h;
+    $("res-footer").innerHTML = `<button class="btn ghost" id="r-dash">Dashboard</button><button class="btn" id="r-again">New Exam</button>`;
+    $("r-dash").onclick = () => { renderDash(); show("s-dash"); };
+    $("r-again").onclick = () => { renderDash(); show("s-dash"); startExam(); };
+    E = null; show("s-results");
+    if (pass) confetti();
+  }
+
+  // ---------- boot ----------
+  renderDash();
+  if ("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("sw.js").catch(()=>{});
+})();
+</script>
+</body>
+</html>
