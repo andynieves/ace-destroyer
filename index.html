@@ -241,10 +241,11 @@
   const fmtDur = m => m>=60 ? `${Math.floor(m/60)} hr${m%60?" "+(m%60)+" min":""}` : `${m} min`;
 
   // present a question: shuffle option order, remember mapping back to original indexes
-  const present = q => {
-    const order = shuffle(q.options.map((_,i)=>i));
-    return { q, order, opts: order.map(i => q.options[i]), correct: order.map((o,i)=>q.correct.includes(o)?i:-1).filter(i=>i>=0), multi: q.correct.length>1 };
-  };
+  const isTF = q => q.options.length===2 && /^true$/i.test(q.options[0]) && /^false$/i.test(q.options[1]);
+  const isMulti = q => !!q.multi || q.correct.length>1;
+  const optOrder = q => isTF(q) ? [0,1] : shuffle(q.options.map((_,i)=>i));
+  const build = (q, order) => ({ q, order, opts: order.map(i => q.options[i]), correct: order.map((o,i)=>q.correct.includes(o)?i:-1).filter(i=>i>=0), multi: isMulti(q) });
+  const present = q => build(q, optOrder(q));
 
   const isUnlocked = l => l.num===1 || S.unlocked[l.id] || S.passed[levels[l.num-2].id];
   const chapLevels = c => levels.filter(l => l.chapter===c);
@@ -455,7 +456,7 @@
       closeModal();
       const order = shuffle(allQs.map(q=>q.uid));
       const state = {order, optOrder:{}, ans:{}, flags:{}, i:0, end: Date.now() + examMinutes()*60000};
-      order.forEach(u => { const q = allQs.find(x=>x.uid===u); state.optOrder[u] = shuffle(q.options.map((_,i)=>i)); });
+      order.forEach(u => { const q = allQs.find(x=>x.uid===u); state.optOrder[u] = optOrder(q); });
       S.examInProgress = state; save(); resumeExam(state);
     };
   }
@@ -463,7 +464,8 @@
   function resumeExam(state){
     E = state;
     E.items = E.order.map(u => { const q = allQs.find(x=>x.uid===u); if(!q) return null; const order = E.optOrder[u];
-      return {q, uid:u, order, opts:order.map(i=>q.options[i]), correct:order.map((o,i)=>q.correct.includes(o)?i:-1).filter(i=>i>=0), multi:q.correct.length>1}; }).filter(Boolean);
+      if (!order || order.length!==q.options.length) return null;
+      return Object.assign(build(q, order), {uid:u}); }).filter(Boolean);
     show("s-exam"); renderExam();
     clearInterval(tick); tick = setInterval(updateTimer, 1000); updateTimer();
   }
