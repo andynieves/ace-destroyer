@@ -686,10 +686,11 @@ const QUIZZES = [
         ],
         "correct": [
           0,
+          1,
+          2,
           3
         ],
-        "keyCheck": true,
-        "why": "Once head lice are diagnosed, the problem belongs to a medical professional, and the same holds for body lice and scabies mites. (Dry skin and irritants are causes of illusional infestations, which are also medical issues.)"
+        "why": "All four are beyond a PMP's expertise. Head lice and scabies must be diagnosed and treated by medical professionals, and dry skin and environmental irritants are causes of illusional infestations that only medical professionals can address."
       },
       {
         "q": "What actions should a PMP take when dealing with mystery bite complaints?",
@@ -701,10 +702,10 @@ const QUIZZES = [
         ],
         "correct": [
           0,
-          2
+          2,
+          3
         ],
-        "keyCheck": true,
-        "why": "The PMP's most important role is to rule out an overlooked pest problem with a thorough inspection. Monitors and careful documentation confirm whether pests are present. Diagnosing medical conditions is for medical professionals."
+        "why": "Inspect thoroughly to make sure no pest problem was overlooked (the first and most important step), use monitors and documentation to confirm whether pests are present, and reassure customers about phantom pests left over from a past infestation."
       },
       {
         "q": "What actions should a PMP take when dealing with a client who believes they are experiencing delusional infestations?",
