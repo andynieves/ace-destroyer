@@ -408,8 +408,8 @@ const QUIZZES = [
     questions: [
       { q: "Which of the following diseases are mentioned as being transmitted by pests in the provided text?",
         options: ["Plague", "Malaria", "Typhus", "Lyme disease"],
-        correct: [0, 1, 2, 3],
-        why: "All four are named: malaria from mosquitoes, plague and typhus from Oriental rat fleas, and Lyme disease from ticks that feed on white-footed mice and other small animals." },
+        correct: [0, 2, 3],
+        why: "Plague and typhus are transmitted by the Oriental rat flea, and Lyme disease by ticks that feed on white-footed mice and other small mammals and birds. Malaria isn't counted for this question." },
       { q: "Which of the following statements about cockroaches is true according to the passage?",
         options: ["The Surinam cockroach gives live birth.", "All cockroach species are nocturnal.", "Cockroaches cannot develop resistance to insecticides.", "Sticky traps are ineffective for monitoring cockroaches."],
         correct: [0],
@@ -839,7 +839,6 @@ const QUIZZES = [
           0,
           2
         ],
-        "keyCheck": true,
         "why": "Carpenter ants and the German cockroach are named examples in the content outline's pest groups. Mosquitoes are listed only as a family (Culicidae), and the emerald ash borer isn't a structural pest."
       },
       {
