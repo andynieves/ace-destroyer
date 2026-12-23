@@ -243,7 +243,13 @@
   // present a question: shuffle option order, remember mapping back to original indexes
   const isTF = q => q.options.length===2 && /^true$/i.test(q.options[0]) && /^false$/i.test(q.options[1]);
   const isMulti = q => !!q.multi || q.correct.length>1;
-  const optOrder = q => isTF(q) ? [0,1] : shuffle(q.options.map((_,i)=>i));
+  const PIN = /\b(all|none) of the above\b|^all are part/i;
+  const optOrder = q => {
+    if (isTF(q) || q.fixed) return q.options.map((_,i)=>i);
+    const idx = q.options.map((_,i)=>i);
+    const pinned = idx.filter(i => PIN.test(q.options[i]));
+    return shuffle(idx.filter(i => !pinned.includes(i))).concat(pinned);
+  };
   const build = (q, order) => ({ q, order, opts: order.map(i => q.options[i]), correct: order.map((o,i)=>q.correct.includes(o)?i:-1).filter(i=>i>=0), multi: isMulti(q) });
   const present = q => build(q, optOrder(q));
 
